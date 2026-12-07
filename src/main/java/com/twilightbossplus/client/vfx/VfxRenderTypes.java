@@ -11,26 +11,32 @@ public final class VfxRenderTypes extends RenderType {
     }
 
     public static RenderType glow(String name, ResourceLocation texture) {
-        return create("twilightbossplus_glow_" + name, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 262144, false, false,
+        return create("twilightbossplus_glow_" + name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 262144, false, true,
                 CompositeState.builder()
-                        .setShaderState(POSITION_COLOR_TEX_LIGHTMAP_SHADER)
+                        .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
                         .setTextureState(new TextureStateShard(texture, false, false))
                         .setTransparencyState(LIGHTNING_TRANSPARENCY)
                         .setCullState(NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
                         .setWriteMaskState(COLOR_WRITE)
                         .setDepthTestState(LEQUAL_DEPTH_TEST)
+                        .setOutputState(PARTICLES_TARGET)
                         .createCompositeState(false));
     }
 
     public static RenderType flat(String name, ResourceLocation texture) {
-        return create("twilightbossplus_flat_" + name, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 262144, false, false,
+        return create("twilightbossplus_flat_" + name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 262144, false, true,
                 CompositeState.builder()
-                        .setShaderState(POSITION_COLOR_TEX_LIGHTMAP_SHADER)
+                        .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
                         .setTextureState(new TextureStateShard(texture, false, false))
                         .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                         .setCullState(NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
                         .setWriteMaskState(COLOR_WRITE)
                         .setDepthTestState(LEQUAL_DEPTH_TEST)
+                        .setOutputState(PARTICLES_TARGET)
                         .createCompositeState(false));
     }
 }
