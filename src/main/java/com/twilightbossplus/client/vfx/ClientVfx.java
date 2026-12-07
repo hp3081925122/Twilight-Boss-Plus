@@ -135,7 +135,7 @@ public final class ClientVfx {
     }
 
     @SubscribeEvent
-    public static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
+    public static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentParticles event) {
         if (!ClientConfig.ENABLED.get()) {
             return;
         }
