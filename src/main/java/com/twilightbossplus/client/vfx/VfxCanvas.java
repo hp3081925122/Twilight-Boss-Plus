@@ -126,11 +126,9 @@ public final class VfxCanvas {
 
     private void vertex(double x, double y, double z, float u, float v, float a) {
         this.vc.vertex(this.matrix, (float) x, (float) y, (float) z)
-                .color(this.red, this.green, this.blue, Mth.clamp(a, 0.0F, 1.0F))
                 .uv(u / VfxAtlas.SIZE, v / VfxAtlas.SIZE)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .color(this.red, this.green, this.blue, Mth.clamp(a, 0.0F, 1.0F))
                 .uv2(LightTexture.FULL_BRIGHT)
-                .normal(0.0F, 1.0F, 0.0F)
                 .endVertex();
     }
 
