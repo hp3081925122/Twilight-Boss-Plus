@@ -127,11 +127,9 @@ public final class VfxCanvas {
 
     private void vertex(double x, double y, double z, float u, float v, float a) {
         this.vc.addVertex(this.matrix, (float) x, (float) y, (float) z)
-                .setColor(this.red, this.green, this.blue, Mth.clamp(a, 0.0F, 1.0F))
                 .setUv(u / VfxAtlas.SIZE, v / VfxAtlas.SIZE)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(0.0F, 1.0F, 0.0F);
+                .setColor(this.red, this.green, this.blue, Mth.clamp(a, 0.0F, 1.0F))
+                .setLight(LightTexture.FULL_BRIGHT);
     }
 
     public VfxCanvas strip(VfxAtlas atlas, boolean glow, int index, int color, float alpha) {
