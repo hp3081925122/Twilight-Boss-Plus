@@ -141,7 +141,7 @@ public final class ClientVfx {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !ClientConfig.ENABLED.get()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || !ClientConfig.ENABLED.get()) {
             return;
         }
         if (EFFECTS.isEmpty() && MOTES.isEmpty()) {

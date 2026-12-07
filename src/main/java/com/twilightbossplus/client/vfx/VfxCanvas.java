@@ -1,12 +1,11 @@
 package com.twilightbossplus.client.vfx;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.HashMap;
-import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -22,7 +21,7 @@ public final class VfxCanvas {
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
     private static final float INSET = 0.04F;
 
-    private final MultiBufferSource.BufferSource source;
+    private MultiBufferSource.BufferSource source;
     public ClientLevel level;
     public float partial;
     public Vec3 camera = Vec3.ZERO;
@@ -48,15 +47,10 @@ public final class VfxCanvas {
     private float innerEdge = 1.0F;
 
     public VfxCanvas() {
-        Map<RenderType, BufferBuilder> buffers = new HashMap<>();
-        for (VfxAtlas atlas : VfxAtlas.values()) {
-            buffers.put(atlas.flat, new BufferBuilder(atlas.flat.bufferSize()));
-            buffers.put(atlas.glow, new BufferBuilder(atlas.glow.bufferSize()));
-        }
-        this.source = MultiBufferSource.immediateWithBuffers(buffers, new BufferBuilder(256));
     }
 
     public void begin(ClientLevel level, Matrix4f matrix, Vec3 camera, Vector3f left, Vector3f up, float partial) {
+        this.source = Minecraft.getInstance().renderBuffers().bufferSource();
         this.level = level;
         this.matrix = matrix;
         this.camera = camera;
@@ -131,8 +125,13 @@ public final class VfxCanvas {
     }
 
     private void vertex(double x, double y, double z, float u, float v, float a) {
-        this.vc.vertex(this.matrix, (float) x, (float) y, (float) z).color(this.red, this.green, this.blue, Mth.clamp(a, 0.0F, 1.0F))
-                .uv(u / VfxAtlas.SIZE, v / VfxAtlas.SIZE).endVertex();
+        this.vc.vertex(this.matrix, (float) x, (float) y, (float) z)
+                .color(this.red, this.green, this.blue, Mth.clamp(a, 0.0F, 1.0F))
+                .uv(u / VfxAtlas.SIZE, v / VfxAtlas.SIZE)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT)
+                .normal(0.0F, 1.0F, 0.0F)
+                .endVertex();
     }
 
     public VfxCanvas strip(VfxAtlas atlas, boolean glow, int index, int color, float alpha) {
