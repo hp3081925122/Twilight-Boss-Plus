@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.hp.hpslib.entity.HpsCombatUtil;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public abstract class BossBrain<E extends Mob> {
@@ -111,7 +112,7 @@ public abstract class BossBrain<E extends Mob> {
     }
 
     public float healthRatio() {
-        return this.mob.getHealth() / Math.max(1.0F, this.mob.getMaxHealth());
+        return HpsCombatUtil.healthRatio(this.mob);
     }
 
     @Nullable
@@ -127,29 +128,35 @@ public abstract class BossBrain<E extends Mob> {
     }
 
     public double attack() {
-        return this.mob.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        return HpsCombatUtil.attackDamage(this.mob, 0.0D);
+    }
+
+    // 统一按子类可覆写的 attack() 计算技能伤害，避免无 ATTACK_DAMAGE 属性的 Boss（如九头蛇、暮色恶魂）回退为 0 伤害
+    public float scaledDamage(double multiplier) {
+        if (!Double.isFinite(multiplier) || multiplier <= 0.0D) {
+            return 0.0F;
+        }
+        double total = this.attack() * multiplier;
+        if (!Double.isFinite(total) || total <= 0.0D) {
+            return 0.0F;
+        }
+        return (float) Math.min(Float.MAX_VALUE, total);
     }
 
     public boolean damage(LivingEntity victim, double multiplier) {
-        if (multiplier <= 0.0) {
-            return false;
-        }
-        return victim.hurt(this.mob.damageSources().mobAttack(this.mob), (float) (this.attack() * multiplier));
+        float amount = this.scaledDamage(multiplier);
+        TwilightBossPlus.debug("Boss {} dealing skill damage {} (base={}, mult={}) to {}", this.mob.getId(), amount, this.attack(), multiplier, victim.getName().getString());
+        return HpsCombatUtil.hurtEntity(victim, this.mob.damageSources().mobAttack(this.mob), amount);
     }
 
     public boolean damageNoKnockback(LivingEntity victim, double multiplier) {
-        Vec3 motion = victim.getDeltaMovement();
-        boolean marked = victim.hurtMarked;
-        boolean hurt = this.damage(victim, multiplier);
-        if (hurt) {
-            victim.setDeltaMovement(motion);
-            victim.hurtMarked = marked;
-        }
-        return hurt;
+        float amount = this.scaledDamage(multiplier);
+        TwilightBossPlus.debug("Boss {} dealing no-knockback skill damage {} (base={}, mult={}) to {}", this.mob.getId(), amount, this.attack(), multiplier, victim.getName().getString());
+        return HpsCombatUtil.hurtNoKnockback(victim, this.mob.damageSources().mobAttack(this.mob), amount);
     }
 
     public double knockScale(LivingEntity victim) {
-        return this.skillKnockback() * Math.max(0.0, 1.0 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        return this.skillKnockback() * HpsCombatUtil.knockbackResistFactor(victim);
     }
 
     public void knock(LivingEntity victim, double dirX, double dirZ, double horizontal, double vertical) {
@@ -190,23 +197,7 @@ public abstract class BossBrain<E extends Mob> {
     }
 
     public List<LivingEntity> victimsOnSegment(Vec3 a, Vec3 b, double radius) {
-        AABB box = new AABB(a, b).inflate(radius + 1.0);
-        Vec3 dir = b.subtract(a);
-        double lengthSqr = dir.lengthSqr();
-        List<LivingEntity> result = new ArrayList<>();
-        for (LivingEntity entity : this.victims(box)) {
-            Vec3 point = entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0);
-            double t = 0.0;
-            if (lengthSqr > 1.0E-6) {
-                t = Mth.clamp(point.subtract(a).dot(dir) / lengthSqr, 0.0, 1.0);
-            }
-            Vec3 closest = a.add(dir.scale(t));
-            double reach = radius + entity.getBbWidth() * 0.5;
-            if (closest.distanceToSqr(point) <= reach * reach + entity.getBbHeight() * entity.getBbHeight() * 0.25) {
-                result.add(entity);
-            }
-        }
-        return result;
+        return HpsCombatUtil.findTargetsOnSegment(this.level(), this.mob, a, b, radius, e -> !this.isAlly(e));
     }
 
     private boolean isVictim(LivingEntity entity) {
@@ -220,20 +211,7 @@ public abstract class BossBrain<E extends Mob> {
     }
 
     public double groundY(double x, double z, double reference) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int top = Mth.floor(reference) + 2;
-        for (int y = top; y > top - 12; y--) {
-            pos.set(Mth.floor(x), y, Mth.floor(z));
-            BlockState state = this.level().getBlockState(pos);
-            if (state.isAir()) {
-                continue;
-            }
-            VoxelShape shape = state.getCollisionShape(this.level(), pos);
-            if (!shape.isEmpty()) {
-                return y + shape.max(Direction.Axis.Y);
-            }
-        }
-        return reference;
+        return HpsCombatUtil.findGroundY(this.level(), x, reference, z, 2, 10);
     }
 
     public Vec3 ground(Vec3 pos) {
